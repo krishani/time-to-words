@@ -1,91 +1,52 @@
 // expecting time to be a string in the format like '8:15' or '12:30'
+// Assumption - This is 12 hour clock (not 24 hour)
 
-const hrMap = {
-  1: "one",
-  2: "two",
-  3: "three",
-  4: "four",
-  5: "five",
-  6: "six",
-  7: "seven",
-  8: "eight",
-  9: "nine",
-  10: "ten",
-  11: "eleven",
-  12: "twelve",
-};
+const { hrMap, minuteMap } = require("./contsnats.js");
 
-const minuteMap = {
-  1: "one",
-  2: "two",
-  3: "three",
-  4: "four",
-  5: "five",
-  6: "six",
-  7: "seven",
-  8: "eight",
-  9: "nine",
-  10: "ten",
-  11: "eleven",
-  12: "twelve",
-  13: "thirteen",
-  14: "fourteen",
-  15: "fifteen",
-  16: "sixteen",
-  17: "seventeen",
-  18: "eighteen",
-  19: "nineteen",
-  20: "twenty",
-  21: "twenty one",
-  22: "twenty two",
-  23: "twenty three",
-  24: "twenty four",
-  25: "twenty five",
-  26: "twenty six",
-  27: "twenty seven",
-  28: "twenty eight",
-  29: "twenty nine",
-  30: "thirty",
-};
+function validateTime(hour, minute) {
+  if (
+    Number.isNaN(hour) ||
+    Number.isNaN(minute) ||
+    hour < 0 ||
+    hour > 12 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    throw new Error(
+      "Invalid time: Time format should be HH:MM and values should be within range."
+    );
+  }
+}
 
 function convertTimeToWords(time) {
-  // TODO: real code goes here!
-  // validations
-  if (time === "0:00") return "midnight";
-
-  if (time === "12:00") {
-    return "midday";
+  if (!time || time.length === 0) {
+    throw new Error("Invalid time: Time string cannot be empty.");
   }
-  const splitted = time.split(":");
-  const hour = splitted[0];
-  const minute = splitted[1];
+  const [hourStr, minuteStr] = time.split(":");
+  const hour = Number(hourStr);
+  const minute = Number(minuteStr);
 
-  if (minute === "00") {
-    // two o'clock
-    return `${hrMap[hour]} o'clock`;
+  validateTime(hour, minute);
+  if (hour === 0 && minute === 0) return "midnight";
+  if (hour === 12 && minute === 0) return "midday";
+  if (minute === 15) return `quarter past ${hrMap[hour]}`;
+  if (minute === 30) return `half past ${hrMap[hour]}`;
+  if (minute === 0) return `${hrMap[hour]} o'clock`;
+  if (minute === 45) {
+    const nextHour = hour === 12 ? 1 : hour + 1;
+    return `quarter to ${hrMap[nextHour]}`;
   }
-  if (Number(minute) < 30) {
-    if (minute === "15") {
-      return `quarter past ${hrMap[hour]}`;
-    }
-    return `${minuteMap[Number(minute)]} past ${hrMap[hour]}`;
-  }
-  if (Number(minute) >= 30) {
-    if (minute === "30") {
-      return `half past ${hrMap[hour]}`;
-    }
-    // quarter to three
-    if (minute === "45") {
-      return `quarter to ${hrMap[Number(hour) + 1]}`;
-    }
 
-    const remaining = 60 - Number(minute);
-    const nextHour = Number(hour) + 1;
-
+  if (minute < 30) return `${minuteMap[Number(minute)]} past ${hrMap[hour]}`;
+  if (minute > 30) {
+    const remaining = 60 - minute;
+    let nextHour = hour + 1;
+    if (nextHour > 12) {
+      nextHour = 1;
+    }
     return `${minuteMap[remaining]} to ${hrMap[nextHour]}`;
   }
-
-  return "half past eight";
+  throw new Error("Invalid time provided");
 }
 
 module.exports = { convertTimeToWords };
